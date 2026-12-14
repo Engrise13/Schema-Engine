@@ -1,6 +1,6 @@
 # Schema Engine
 
-a Python CLI that sends a prompt and optional document text to an OpenAI-compatible Chat Completions endpoint. it builds a Pydantic model from your JSON Schema, validates the response locally and prints JSON to stdout.
+a Python CLI that sends prompts and optional documents to an OpenAI-compatible API, validates responses against a JSON Schema and prints JSON.
 
 ## quick start
 
