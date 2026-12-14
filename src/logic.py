@@ -4,12 +4,12 @@ from pathlib import Path
 import typer
 from datamodel_code_generator import (
     DataModelType,
-    Error as SchemaError,
     GenerateConfig,
     InputFileType,
     LiteralType,
     generate_dynamic_module,
 )
+from datamodel_code_generator import Error as SchemaError
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam
 from pydantic import BaseModel, ValidationError
