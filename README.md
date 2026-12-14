@@ -42,10 +42,31 @@ model = generate(schema)
 result = model.model_validate({"summary": "the meeting ended"})
 ```
 
+## call openai
+
+pass the model class from `generate` to `call_openai`. ask for a JSON object with the expected fields in the prompt. `call_openai` sends the prompts to Chat Completions in JSON mode and validates the response with the model class.
+
+```python
+from os import environ
+
+from logic import call_openai
+
+result = call_openai(
+    provider_url="https://api.openai.com/v1",
+    api_key=environ["OPENAI_API_KEY"],
+    model_name=environ["OPENAI_MODEL"],
+    system_prompt='return a JSON object with a "summary" field containing one sentence',
+    user_prompt="the meeting ended and the team agreed to send notes",
+    temperature=0.2,
+    output_model=model,
+)
+print(result.model_dump())
+```
+
 ## structure
 
 - [`src/engine.py`](src/engine.py) is the CLI entry point and engine placeholder.
-- [`src/logic.py`](src/logic.py) generates Pydantic models from JSON Schema dictionaries.
+- [`src/logic.py`](src/logic.py) generates Pydantic models and calls OpenAI.
 - [`src/output.py`](src/output.py) renders the banner.
 - [`src/data.py`](src/data.py) stores the banner text.
 
