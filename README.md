@@ -24,12 +24,29 @@ python src/engine.py --input input.txt --prompt "summarize" --json schema.json
 python src/engine.py -i input.txt -p "summarize" -j schema.json
 ```
 
-pass any combination of `--input` (`-i`), `--prompt` (`-p`), and `--json` (`-j`). `--input` and `--json` expect paths to existing readable files. `--prompt` expects text. the placeholder displays the file paths and prompt in Rich panels.
+all three options are required: `--input` (`-i`), `--prompt` (`-p`), and `--json` (`-j`). `--input` and `--json` expect paths to existing readable files. `--prompt` expects text. the CLI placeholder displays the banner.
+
+## generate a model
+
+from `src`, call `generate` with a dictionary containing a JSON Schema. it returns the root Pydantic model class. references must resolve within the schema dictionary.
+
+```python
+from logic import generate
+
+schema = {
+    "type": "object",
+    "properties": {"summary": {"type": "string"}},
+    "required": ["summary"],
+}
+model = generate(schema)
+result = model.model_validate({"summary": "the meeting ended"})
+```
 
 ## structure
 
 - [`src/engine.py`](src/engine.py) is the CLI entry point and engine placeholder.
-- [`src/output.py`](src/output.py) renders the banner and argument panels.
+- [`src/logic.py`](src/logic.py) generates Pydantic models from JSON Schema dictionaries.
+- [`src/output.py`](src/output.py) renders the banner.
 - [`src/data.py`](src/data.py) stores the banner text.
 
 [MIT license](LICENSE)
