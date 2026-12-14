@@ -14,8 +14,22 @@ many AI apps repeat the same workflow: prepare input, call a model API, and vali
 
 for example, provide a chat log, a prompt asking for a summary and action items, and a schema with a `summary` string and an `action_items` list. the engine returns a result with those fields for the app to use.
 
+## CLI placeholder
+
+from the project root, install the dependencies and run the CLI with paths to your input and schema files.
+
+```bash
+python -m pip install -r requirements.txt
+python src/engine.py --input input.txt --prompt "summarize" --json schema.json
+python src/engine.py -i input.txt -p "summarize" -j schema.json
+```
+
+pass any combination of `--input` (`-i`), `--prompt` (`-p`), and `--json` (`-j`). `--input` and `--json` expect paths to existing readable files. `--prompt` expects text. the placeholder displays the file paths and prompt in Rich panels.
+
 ## structure
 
-- [`src/engine.py`](src/engine.py) is a placeholder for the engine.
+- [`src/engine.py`](src/engine.py) is the CLI entry point and engine placeholder.
+- [`src/output.py`](src/output.py) renders the banner and argument panels.
+- [`src/data.py`](src/data.py) stores the banner text.
 
 [MIT license](LICENSE)
