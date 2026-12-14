@@ -16,15 +16,15 @@ for example, provide a chat log, a prompt asking for a summary and action items,
 
 ## CLI placeholder
 
-from the project root, install the dependencies and run the CLI with paths to your input and schema files.
+from the project root, install the dependencies and run the CLI with a user prompt and a schema file.
 
 ```bash
 python -m pip install -r requirements.txt
-python src/engine.py --input input.txt --prompt "summarize" --json schema.json
-python src/engine.py -i input.txt -p "summarize" -j schema.json
+python src/engine.py --user-prompt "explain recursion" --json schema.json
+python src/engine.py -p "summarize" -j schema.json -s "write one sentence" --input-file input.txt
 ```
 
-all three options are required: `--input` (`-i`), `--prompt` (`-p`), and `--json` (`-j`). `--input` and `--json` expect paths to existing readable files. `--prompt` expects text. the CLI placeholder displays the banner.
+`--user-prompt` (`-p`) and `--json` (`-j`) are required. `--system-prompt` (`-s`) and `--input-file` (`-i`) are optional. `--input-file` and `--json` expect paths to existing readable files. the CLI placeholder displays the banner.
 
 ## generate a model
 

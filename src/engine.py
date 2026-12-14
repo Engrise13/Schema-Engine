@@ -12,18 +12,9 @@ console = Console()
 
 @app.command()
 def main(
-    input_file: Annotated[
-        Path,
-        typer.Option(
-            "--input",
-            "-i",
-            exists=True,
-            dir_okay=False,
-            readable=True,
-            help="input file",
-        ),
+    user_prompt: Annotated[
+        str, typer.Option("--user-prompt", "-p", help="user prompt text")
     ],
-    prompt: Annotated[str, typer.Option("--prompt", "-p", help="prompt text")],
     json_file: Annotated[
         Path,
         typer.Option(
@@ -35,6 +26,20 @@ def main(
             help="JSON schema file",
         ),
     ],
+    system_prompt: Annotated[
+        str | None, typer.Option("--system-prompt", "-s", help="system prompt text")
+    ] = None,
+    input_file: Annotated[
+        Path | None,
+        typer.Option(
+            "--input-file",
+            "-i",
+            exists=True,
+            dir_okay=False,
+            readable=True,
+            help="input file",
+        ),
+    ] = None,
 ) -> None:
     print_banner(console)
 
