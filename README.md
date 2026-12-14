@@ -1,5 +1,13 @@
 # Schema Engine
 
+<p align="left">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white" alt="Python 3.11+" />
+  <img src="https://img.shields.io/badge/OpenAI_API-Compatible-412991?style=flat-square&amp;logo=openai&amp;logoColor=white" alt="OpenAI-compatible API" />
+  <img src="https://img.shields.io/badge/Pydantic-v2-E92063?style=flat-square&amp;logo=pydantic&amp;logoColor=white" alt="Pydantic v2" />
+  <img src="https://img.shields.io/badge/Typer-CLI-009485?style=flat-square" alt="Typer CLI" />
+  <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT license" />
+</p>
+
 a Python CLI that sends prompts and optional documents to an OpenAI-compatible API, validates responses against a JSON Schema and prints JSON.
 
 ## quick start
