@@ -1,19 +1,72 @@
+import json
+from pathlib import Path
+
+import typer
 from datamodel_code_generator import (
     DataModelType,
+    Error as SchemaError,
     GenerateConfig,
     InputFileType,
     LiteralType,
     generate_dynamic_module,
 )
 from openai import OpenAI
+from openai.types.chat import ChatCompletionMessageParam
 from pydantic import BaseModel, ValidationError
+from pypdf import PdfReader
+from pypdf.errors import PyPdfError
 
 API_TIMEOUT_SECONDS = 300.0
+ANALYSIS_TEMPERATURE = 0.2
 
 
-def generate(input_json: dict[str, object]) -> type[BaseModel]:
-    if not isinstance(input_json, dict):
-        raise TypeError("input JSON must be a dictionary")
+def extract_text(file_path: str | Path) -> str:
+    path = Path(file_path)
+    extension = path.suffix.lower()
+    if extension in (".txt", ".md", ".json"):
+        try:
+            text = path.read_text(encoding="utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise ValueError("text file must be encoded in UTF-8") from exc
+        if extension == ".json":
+            return text
+        return text.strip()
+
+    if extension == ".pdf":
+        with path.open("rb") as document_file:
+            reader = PdfReader(document_file)
+            return "\n".join(page.extract_text() for page in reader.pages).strip()
+
+    raise ValueError(f"expected a TXT, MD, JSON, or PDF file: {path}")
+
+
+def require_text(value: str) -> str:
+    if not value.strip():
+        raise typer.BadParameter("value cannot be empty")
+    return value
+
+
+def read_input_file(path: Path, param_hint: str | None = None) -> str:
+    try:
+        return extract_text(path)
+    except (OSError, ValueError, PyPdfError) as exc:
+        raise typer.BadParameter(str(exc), param_hint=param_hint) from exc
+
+
+def read_prompt(value: str | None) -> str | None:
+    if value is None or not value.startswith("@"):
+        return value
+
+    path = Path(value[1:])
+    if not path.is_file():
+        raise typer.BadParameter(f"expected a file after @: {value}")
+
+    return read_input_file(path)
+
+
+def generate(json_schema: dict[str, object]) -> type[BaseModel]:
+    if not isinstance(json_schema, dict):
+        raise TypeError("JSON Schema must be a dictionary")
 
     config = GenerateConfig(
         input_file_type=InputFileType.JsonSchema,
@@ -22,23 +75,36 @@ def generate(input_json: dict[str, object]) -> type[BaseModel]:
         strict_refs=True,
         untrusted_input=True,
     )
-    model = generate_dynamic_module(input_json, config=config).root_class
+    model = generate_dynamic_module(json_schema, config=config).root_class
     if model is None or not issubclass(model, BaseModel):
         raise ValueError("JSON Schema did not produce a root Pydantic model")
 
     return model
 
 
+def load_schema(path: Path) -> type[BaseModel]:
+    try:
+        schema = json.loads(path.read_text(encoding="utf-8-sig"))
+        return generate(schema)
+    except (OSError, ValueError, TypeError, SchemaError) as exc:
+        raise typer.BadParameter(str(exc), param_hint="--json-schema") from exc
+
+
 def call_openai(
     provider_url: str,
     api_key: str,
     model_name: str,
-    system_prompt: str,
+    system_prompt: str | None,
     user_prompt: str,
     temperature: float,
     *,
     output_model: type[BaseModel],
 ) -> BaseModel:
+    messages: list[ChatCompletionMessageParam] = []
+    if system_prompt is not None:
+        messages.append({"role": "system", "content": system_prompt})
+    messages.append({"role": "user", "content": user_prompt})
+
     with OpenAI(
         api_key=api_key,
         base_url=provider_url,
@@ -48,10 +114,7 @@ def call_openai(
         response = client.chat.completions.create(
             model=model_name,
             temperature=temperature,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
+            messages=messages,
             response_format={"type": "json_object"},
         )
 
