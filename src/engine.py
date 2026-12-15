@@ -62,7 +62,7 @@ def main(
         ),
     ] = None,
 ) -> None:
-    output_model = logic.load_schema(json_schema)
+    schema, output_model = logic.load_schema_and_model(json_schema)
     if input_file is not None:
         user_prompt += "\n\n" + logic.read_input_file(input_file, "--input-file")
 
@@ -75,6 +75,7 @@ def main(
             user_prompt=user_prompt,
             temperature=logic.ANALYSIS_TEMPERATURE,
             output_model=output_model,
+            json_schema=schema,
         )
     except (OpenAIError, ValueError) as exc:
         typer.echo(str(exc), err=True)

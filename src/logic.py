@@ -82,12 +82,24 @@ def generate(json_schema: dict[str, object]) -> type[BaseModel]:
     return model
 
 
-def load_schema(path: Path) -> type[BaseModel]:
+def load_schema_and_model(path: Path) -> tuple[dict[str, object], type[BaseModel]]:
     try:
         schema = json.loads(path.read_text(encoding="utf-8-sig"))
-        return generate(schema)
+        return schema, generate(schema)
     except (OSError, ValueError, TypeError, SchemaError) as exc:
         raise typer.BadParameter(str(exc), param_hint="--json-schema") from exc
+
+
+def build_system_prompt(json_schema: dict[str, object], system_prompt: str | None) -> str:
+    schema_text = json.dumps(json_schema, ensure_ascii=False)
+    format_instruction = (
+        "Return only a JSON object that conforms to the following JSON Schema. "
+        "Do not include Markdown fences or text outside the JSON object.\n\n"
+        f"JSON Schema:\n{schema_text}"
+    )
+    if system_prompt and system_prompt.strip():
+        return f"{system_prompt}\n\n{format_instruction}"
+    return format_instruction
 
 
 def call_openai(
@@ -99,11 +111,14 @@ def call_openai(
     temperature: float,
     *,
     output_model: type[BaseModel],
+    json_schema: dict[str, object] | None = None,
 ) -> BaseModel:
-    messages: list[ChatCompletionMessageParam] = []
-    if system_prompt is not None:
-        messages.append({"role": "system", "content": system_prompt})
-    messages.append({"role": "user", "content": user_prompt})
+    if json_schema is None:
+        json_schema = output_model.model_json_schema()
+    messages: list[ChatCompletionMessageParam] = [
+        {"role": "system", "content": build_system_prompt(json_schema, system_prompt)},
+        {"role": "user", "content": user_prompt},
+    ]
 
     with OpenAI(
         api_key=api_key,
