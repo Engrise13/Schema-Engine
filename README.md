@@ -23,21 +23,14 @@ use python 3.11+ and a model that supports JSON mode and `temperature=0.2`. set 
 python -m pip install -r requirements.txt
 ```
 
-save this JSON schema as `schema.json`.
-
-```json
-{
-  "type": "object",
-  "properties": {"summary": {"type": "string"}},
-  "required": ["summary"]
-}
-```
+the example summarizes the document in [`sample_data.md`](sample_data.md). [`sample_schema.json`](sample_schema.json) asks the model for a JSON object with one required field, `summary`.
 
 ```bash
 python src/engine.py --provider-url https://api.openai.com/v1 \
     --api-key "$OPENAI_API_KEY" --model-name "$OPENAI_MODEL" \
-    --user-prompt "summarize how recursion works" \
-    --json-schema schema.json
+    --user-prompt "summarize the attached text in one sentence" \
+    --input-file sample_data.md \
+    --json-schema sample_schema.json
 ```
 
 an example response looks like this.
@@ -65,7 +58,7 @@ to summarize a document, put the instructions in `instructions.md` and pass the 
 ```bash
 python src/engine.py -u https://api.openai.com/v1 -k "$OPENAI_API_KEY" -m "$OPENAI_MODEL" \
     -s @instructions.md -p "summarize the attached document" \
-    -i notes.pdf -j schema.json
+    -i notes.pdf -j sample_schema.json
 ```
 
 ## behavior
@@ -93,7 +86,7 @@ result = call_openai(
     system_prompt=None,
     user_prompt="the meeting ended and the team agreed to send notes",
     temperature=0.2,
-    json_schema=load_schema(Path("../schema.json")),
+    json_schema=load_schema(Path("../sample_schema.json")),
 )
 print(result)
 ```
