@@ -75,6 +75,7 @@ python src/engine.py -u https://api.openai.com/v1 -k "$OPENAI_API_KEY" -m "$OPEN
 - the CLI appends the input document to the user prompt after a blank line.
 - prompt and input files support TXT, MD, JSON and PDF. text files use UTF-8 with or without a BOM. the extractor reads JSON as text and uses the text layer of a PDF.
 - the schema file must contain a JSON object. references must resolve within that document.
+- the engine validates the original JSON response against the supplied schema before parsing it into the pydantic model. it uses the declared `$schema` dialect or draft 2020-12 by default.
 - requests have a 300-second timeout and no automatic retries. the CLI writes errors to stderr.
 
 ## python usage
