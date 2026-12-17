@@ -1,6 +1,5 @@
 import json
 from pathlib import Path
-from typing import NoReturn
 
 from datamodel_code_generator import (
     DataModelType,
@@ -39,9 +38,7 @@ def extract_text(file_path: str | Path) -> str:
 
 
 def load_schema(path: Path) -> dict[str, object]:
-    schema = json.loads(
-        path.read_text(encoding="utf-8-sig"), parse_constant=reject_json_constant
-    )
+    schema = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(schema, dict):
         raise TypeError("JSON schema must be a dictionary")
     return schema
@@ -76,10 +73,6 @@ def build_system_prompt(
     if system_prompt and system_prompt.strip():
         return f"{system_prompt}\n\n{format_instruction}"
     return format_instruction
-
-
-def reject_json_constant(value: str) -> NoReturn:
-    raise ValueError(f"invalid JSON constant: {value}")
 
 
 def call_openai(
@@ -120,13 +113,6 @@ def call_openai(
     content = response.choices[0].message.content
     if not isinstance(content, str) or not content.strip():
         raise ValueError("model returned no response text")
-
-    try:
-        json.loads(
-            content, parse_int=str, parse_float=str, parse_constant=reject_json_constant
-        )
-    except ValueError as exc:
-        raise ValueError(f"model response is not valid JSON: {exc}") from exc
 
     try:
         return output_model.model_validate_json(content)
