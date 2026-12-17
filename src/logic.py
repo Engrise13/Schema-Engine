@@ -68,7 +68,9 @@ def load_schema(path: Path) -> dict[str, object]:
         raise typer.BadParameter(str(exc), param_hint="--json-schema") from exc
 
 
-def build_system_prompt(json_schema: dict[str, object], system_prompt: str | None) -> str:
+def build_system_prompt(
+    json_schema: dict[str, object], system_prompt: str | None
+) -> str:
     schema_text = json.dumps(json_schema, ensure_ascii=False)
     format_instruction = (
         "return only a JSON object that conforms to the following JSON schema. "
