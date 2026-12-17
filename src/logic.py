@@ -3,26 +3,10 @@ from pathlib import Path
 from typing import NoReturn
 
 import typer
-from datamodel_code_generator import (
-    DataModelType,
-    GenerateConfig,
-    InputFileType,
-    LiteralType,
-    generate_dynamic_module,
-)
-from datamodel_code_generator import Error as SchemaError
-from jsonschema import Draft202012Validator
-from jsonschema.exceptions import SchemaError as JSONSchemaError
-from jsonschema.exceptions import ValidationError as JSONSchemaValidationError
-from jsonschema.protocols import Validator
-from jsonschema.validators import validator_for
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam
-from pydantic import BaseModel, ValidationError
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
-from referencing import Registry
-from referencing.exceptions import Unresolvable
 
 API_TIMEOUT_SECONDS = 300.0
 ANALYSIS_TEMPERATURE = 0.2
@@ -72,29 +56,15 @@ def read_prompt(value: str | None) -> str | None:
     return read_input_file(path)
 
 
-def generate(json_schema: dict[str, object]) -> type[BaseModel]:
-    if not isinstance(json_schema, dict):
-        raise TypeError("JSON schema must be a dictionary")
-
-    config = GenerateConfig(
-        input_file_type=InputFileType.JsonSchema,
-        output_model_type=DataModelType.PydanticV2BaseModel,
-        enum_field_as_literal=LiteralType.All,
-        strict_refs=True,
-        untrusted_input=True,
-    )
-    model = generate_dynamic_module(json_schema, config=config).root_class
-    if model is None or not issubclass(model, BaseModel):
-        raise ValueError("JSON schema did not produce a root pydantic model")
-
-    return model
-
-
-def load_schema_and_model(path: Path) -> tuple[dict[str, object], type[BaseModel]]:
+def load_schema(path: Path) -> dict[str, object]:
     try:
-        schema = json.loads(path.read_text(encoding="utf-8-sig"))
-        return schema, generate(schema)
-    except (OSError, ValueError, TypeError, SchemaError) as exc:
+        schema = json.loads(
+            path.read_text(encoding="utf-8-sig"), parse_constant=reject_json_constant
+        )
+        if not isinstance(schema, dict):
+            raise ValueError("JSON schema must be a dictionary")
+        return schema
+    except (OSError, ValueError) as exc:
         raise typer.BadParameter(str(exc), param_hint="--json-schema") from exc
 
 
@@ -110,25 +80,6 @@ def build_system_prompt(json_schema: dict[str, object], system_prompt: str | Non
     return format_instruction
 
 
-def build_schema_validator(json_schema: dict[str, object]) -> Validator:
-    validator_class = Draft202012Validator
-    if "$schema" in json_schema:
-        dialect = json_schema["$schema"]
-        if not isinstance(dialect, str):
-            raise ValueError("JSON schema $schema must be a string")
-        validator_class = validator_for(json_schema, default=None)
-        if validator_class is None:
-            raise ValueError(f"unsupported JSON schema dialect: {dialect}")
-
-    try:
-        validator_class.check_schema(json_schema)
-    except JSONSchemaError as exc:
-        raise ValueError(f"invalid JSON schema at {exc.json_path}: {exc.message}") from exc
-
-    # references must resolve without fetching external resources
-    return validator_class(json_schema, registry=Registry())
-
-
 def reject_json_constant(value: str) -> NoReturn:
     raise ValueError(f"invalid JSON constant: {value}")
 
@@ -141,12 +92,8 @@ def call_openai(
     user_prompt: str,
     temperature: float,
     *,
-    output_model: type[BaseModel],
-    json_schema: dict[str, object] | None = None,
-) -> BaseModel:
-    if json_schema is None:
-        json_schema = output_model.model_json_schema()
-    validator = build_schema_validator(json_schema)
+    json_schema: dict[str, object],
+) -> str:
     messages: list[ChatCompletionMessageParam] = [
         {"role": "system", "content": build_system_prompt(json_schema, system_prompt)},
         {"role": "user", "content": user_prompt},
@@ -173,21 +120,10 @@ def call_openai(
         raise ValueError("model returned no response text")
 
     try:
-        payload = json.loads(content, parse_constant=reject_json_constant)
+        json.loads(
+            content, parse_int=str, parse_float=str, parse_constant=reject_json_constant
+        )
     except ValueError as exc:
         raise ValueError(f"model response is not valid JSON: {exc}") from exc
 
-    try:
-        validator.validate(payload)
-    except JSONSchemaValidationError as exc:
-        raise ValueError(
-            f"model response failed JSON schema validation at {exc.json_path}: "
-            f"violated {exc.validator}"
-        ) from exc
-    except Unresolvable as exc:
-        raise ValueError(f"unresolved JSON schema reference: {exc.ref}") from exc
-
-    try:
-        return output_model.model_validate_json(content)
-    except ValidationError as exc:
-        raise ValueError("model response failed schema validation") from exc
+    return content
