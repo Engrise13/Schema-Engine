@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT license" />
 </p>
 
-a python CLI that sends prompts and optional documents to an openai-compatible API, validates responses with pydantic and prints JSON.
+a python CLI that sends prompts and optional documents to an openai compatible API, validates responses with pydantic and prints JSON.
 
 ## motivation
 
