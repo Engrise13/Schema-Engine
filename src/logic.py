@@ -62,9 +62,9 @@ def load_schema(path: Path) -> dict[str, object]:
             path.read_text(encoding="utf-8-sig"), parse_constant=reject_json_constant
         )
         if not isinstance(schema, dict):
-            raise ValueError("JSON schema must be a dictionary")
+            raise TypeError("JSON schema must be a dictionary")
         return schema
-    except (OSError, ValueError) as exc:
+    except (OSError, TypeError, ValueError) as exc:
         raise typer.BadParameter(str(exc), param_hint="--json-schema") from exc
 
 
