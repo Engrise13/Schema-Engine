@@ -1,3 +1,5 @@
+datamodel-code-generator==0.111.0
 openai==3.66.0
+pydantic==2.14.4
 pypdf==7.3.1
 typer==0.29.3

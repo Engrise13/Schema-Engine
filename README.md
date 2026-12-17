@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT license" />
 </p>
 
-a python CLI that sends prompts and optional documents to an openai-compatible API and prints responses that contain valid JSON.
+a python CLI that sends prompts and optional documents to an openai-compatible API, validates responses with pydantic and prints JSON.
 
 ## motivation
 
@@ -77,20 +77,21 @@ python src/engine.py -u https://api.openai.com/v1 -k "$OPENAI_API_KEY" -m "$OPEN
 - the CLI sends the schema to the provider in the system message and instructs the model to return a JSON object that conforms to it. `--system-prompt` adds custom instructions to that message.
 - the CLI appends the input document to the user prompt after a blank line.
 - prompt and input files support TXT, MD, JSON and PDF. text files use UTF-8 with or without a BOM. the extractor reads JSON as text and uses the text layer of a PDF.
-- the schema file must contain a JSON object. the engine uses it as a prompt instruction and checks the response for valid JSON syntax.
+- the schema file must contain a JSON object. the engine uses it as a prompt instruction and builds a pydantic model from it to validate the response.
 - requests have a 300-second timeout and no automatic retries. the CLI writes errors to stderr.
 
 ## python usage
 
-from `src`, pass the schema to `call_openai` and get the original JSON response as text.
+from `src`, load the schema and build the pydantic model with `generate`. `call_openai` returns a validated model instance.
 
 ```python
 from os import environ
 from pathlib import Path
 
-from logic import call_openai, extract_text, load_schema
+from logic import call_openai, extract_text, generate, load_schema
 
 notes = extract_text("../sample_data.md")
+schema = load_schema(Path("../sample_schema.json"))
 
 result = call_openai(
     provider_url="https://api.openai.com/v1",
@@ -99,14 +100,15 @@ result = call_openai(
     system_prompt=None,
     user_prompt=f"extract confirmed room temperature readings in degrees celsius\n\n{notes}",
     temperature=0.2,
-    json_schema=load_schema(Path("../sample_schema.json")),
+    output_model=generate(schema),
+    json_schema=schema,
 )
-print(result)
+print(result.model_dump_json(indent=2, by_alias=True))
 ```
 
 ## structure
 
 - [`engine.py`](src/engine.py) starts the CLI.
-- [`logic.py`](src/logic.py) reads files, sends API requests and checks JSON syntax.
+- [`logic.py`](src/logic.py) reads files, builds pydantic models, sends API requests and validates responses.
 
 [MIT license](LICENSE)

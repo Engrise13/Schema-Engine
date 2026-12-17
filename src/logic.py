@@ -2,8 +2,16 @@ import json
 from pathlib import Path
 from typing import NoReturn
 
+from datamodel_code_generator import (
+    DataModelType,
+    GenerateConfig,
+    InputFileType,
+    LiteralType,
+    generate_dynamic_module,
+)
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam
+from pydantic import BaseModel, ValidationError
 from pypdf import PdfReader
 
 API_TIMEOUT_SECONDS = 300.0
@@ -39,6 +47,23 @@ def load_schema(path: Path) -> dict[str, object]:
     return schema
 
 
+def generate(json_schema: dict[str, object]) -> type[BaseModel]:
+    if not isinstance(json_schema, dict):
+        raise TypeError("JSON schema must be a dictionary")
+
+    config = GenerateConfig(
+        input_file_type=InputFileType.JsonSchema,
+        output_model_type=DataModelType.PydanticV2BaseModel,
+        enum_field_as_literal=LiteralType.All,
+        strict_refs=True,
+        untrusted_input=True,
+    )
+    model = generate_dynamic_module(json_schema, config=config).root_class
+    if model is None or not issubclass(model, BaseModel):
+        raise ValueError("JSON schema did not produce a root pydantic model")
+    return model
+
+
 def build_system_prompt(
     json_schema: dict[str, object], system_prompt: str | None
 ) -> str:
@@ -65,8 +90,12 @@ def call_openai(
     user_prompt: str,
     temperature: float,
     *,
-    json_schema: dict[str, object],
-) -> str:
+    output_model: type[BaseModel],
+    json_schema: dict[str, object] | None = None,
+) -> BaseModel:
+    if json_schema is None:
+        json_schema = output_model.model_json_schema()
+
     messages: list[ChatCompletionMessageParam] = [
         {"role": "system", "content": build_system_prompt(json_schema, system_prompt)},
         {"role": "user", "content": user_prompt},
@@ -99,4 +128,7 @@ def call_openai(
     except ValueError as exc:
         raise ValueError(f"model response is not valid JSON: {exc}") from exc
 
-    return content
+    try:
+        return output_model.model_validate_json(content)
+    except ValidationError as exc:
+        raise ValueError("model response failed pydantic validation") from exc

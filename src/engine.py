@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+from datamodel_code_generator import Error as SchemaError
 from openai import OpenAIError
 from pypdf.errors import PyPdfError
 
@@ -85,7 +86,8 @@ def main(
 ) -> None:
     try:
         schema = logic.load_schema(json_schema)
-    except (OSError, TypeError, ValueError) as exc:
+        output_model = logic.generate(schema)
+    except (OSError, TypeError, ValueError, SchemaError) as exc:
         raise typer.BadParameter(str(exc), param_hint="--json-schema") from exc
 
     if input_file is not None:
@@ -99,13 +101,14 @@ def main(
             system_prompt=system_prompt,
             user_prompt=user_prompt,
             temperature=logic.ANALYSIS_TEMPERATURE,
+            output_model=output_model,
             json_schema=schema,
         )
     except (OpenAIError, ValueError) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(code=1) from exc
 
-    typer.echo(result)
+    typer.echo(result.model_dump_json(indent=2, by_alias=True))
 
 
 if __name__ == "__main__":
