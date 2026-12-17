@@ -107,10 +107,15 @@ def call_openai(
             response_format={"type": "json_object"},
         )
 
-    if not response.choices:
+    choices = getattr(response, "choices", None)
+    if not isinstance(choices, list) or not choices:
         raise ValueError("model returned no choices")
 
-    content = response.choices[0].message.content
+    message = getattr(choices[0], "message", None)
+    if message is None:
+        raise ValueError("first model choice has no message")
+
+    content = getattr(message, "content", None)
     if not isinstance(content, str) or not content.strip():
         raise ValueError("model returned no response text")
 

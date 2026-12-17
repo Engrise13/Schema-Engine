@@ -77,7 +77,7 @@ python src/engine.py -u https://api.openai.com/v1 -k "$OPENAI_API_KEY" -m "$OPEN
 - the CLI sends the schema to the provider in the system message and instructs the model to return a JSON object that conforms to it. `--system-prompt` adds custom instructions to that message.
 - the CLI appends the input document to the user prompt after a blank line.
 - prompt and input files support TXT, MD, JSON and PDF. text files use UTF-8 with or without a BOM. the extractor reads JSON as text and uses the text layer of a PDF.
-- the schema file must contain a JSON object. the engine uses it as a prompt instruction and builds a pydantic model from it to validate the response.
+- the schema file must contain a JSON object. the engine includes the schema in the prompt and validates the response with a generated pydantic model. descriptions guide the model but do not enforce constraints such as the sample’s HH:MM format.
 - requests have a 300-second timeout and no automatic retries. the CLI writes errors to stderr.
 
 ## python usage
