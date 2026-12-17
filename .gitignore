@@ -1,2 +1,11 @@
 __pycache__/
+*.py[codz]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .venv/
+
+# local secrets
+.env
+.env.*
+.envrc
