@@ -2,11 +2,9 @@ import json
 from pathlib import Path
 from typing import NoReturn
 
-import typer
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam
 from pypdf import PdfReader
-from pypdf.errors import PyPdfError
 
 API_TIMEOUT_SECONDS = 300.0
 ANALYSIS_TEMPERATURE = 0.2
@@ -32,40 +30,13 @@ def extract_text(file_path: str | Path) -> str:
     raise ValueError(f"expected a TXT, MD, JSON, or PDF file: {path}")
 
 
-def require_text(value: str) -> str:
-    if not value.strip():
-        raise typer.BadParameter("value cannot be empty")
-    return value
-
-
-def read_input_file(path: Path, param_hint: str | None = None) -> str:
-    try:
-        return extract_text(path)
-    except (OSError, ValueError, PyPdfError) as exc:
-        raise typer.BadParameter(str(exc), param_hint=param_hint) from exc
-
-
-def read_prompt(value: str | None) -> str | None:
-    if value is None or not value.startswith("@"):
-        return value
-
-    path = Path(value[1:])
-    if not path.is_file():
-        raise typer.BadParameter(f"expected a file after @: {value}")
-
-    return read_input_file(path)
-
-
 def load_schema(path: Path) -> dict[str, object]:
-    try:
-        schema = json.loads(
-            path.read_text(encoding="utf-8-sig"), parse_constant=reject_json_constant
-        )
-        if not isinstance(schema, dict):
-            raise TypeError("JSON schema must be a dictionary")
-        return schema
-    except (OSError, TypeError, ValueError) as exc:
-        raise typer.BadParameter(str(exc), param_hint="--json-schema") from exc
+    schema = json.loads(
+        path.read_text(encoding="utf-8-sig"), parse_constant=reject_json_constant
+    )
+    if not isinstance(schema, dict):
+        raise TypeError("JSON schema must be a dictionary")
+    return schema
 
 
 def build_system_prompt(

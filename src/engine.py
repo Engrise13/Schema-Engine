@@ -3,10 +3,35 @@ from typing import Annotated
 
 import typer
 from openai import OpenAIError
+from pypdf.errors import PyPdfError
 
 import logic
 
 app = typer.Typer(add_completion=False, rich_markup_mode=None)
+
+
+def require_text(value: str) -> str:
+    if not value.strip():
+        raise typer.BadParameter("value cannot be empty")
+    return value
+
+
+def read_input_file(path: Path, param_hint: str | None = None) -> str:
+    try:
+        return logic.extract_text(path)
+    except (OSError, ValueError, PyPdfError) as exc:
+        raise typer.BadParameter(str(exc), param_hint=param_hint) from exc
+
+
+def read_prompt(value: str | None) -> str | None:
+    if value is None or not value.startswith("@"):
+        return value
+
+    path = Path(value[1:])
+    if not path.is_file():
+        raise typer.BadParameter(f"expected a file after @: {value}")
+
+    return read_input_file(path)
 
 
 @app.command()
@@ -14,24 +39,20 @@ def main(
     provider_url: Annotated[
         str,
         typer.Option(
-            "--provider-url", "-u", callback=logic.require_text, help="provider URL"
+            "--provider-url", "-u", callback=require_text, help="provider URL"
         ),
     ],
     api_key: Annotated[
         str,
-        typer.Option("--api-key", "-k", callback=logic.require_text, help="API key"),
+        typer.Option("--api-key", "-k", callback=require_text, help="API key"),
     ],
     model_name: Annotated[
         str,
-        typer.Option(
-            "--model-name", "-m", callback=logic.require_text, help="model name"
-        ),
+        typer.Option("--model-name", "-m", callback=require_text, help="model name"),
     ],
     user_prompt: Annotated[
         str,
-        typer.Option(
-            "--user-prompt", "-p", callback=logic.read_prompt, help="text or @path"
-        ),
+        typer.Option("--user-prompt", "-p", callback=read_prompt, help="text or @path"),
     ],
     json_schema: Annotated[
         Path,
@@ -47,7 +68,7 @@ def main(
     system_prompt: Annotated[
         str | None,
         typer.Option(
-            "--system-prompt", "-s", callback=logic.read_prompt, help="text or @path"
+            "--system-prompt", "-s", callback=read_prompt, help="text or @path"
         ),
     ] = None,
     input_file: Annotated[
@@ -62,9 +83,13 @@ def main(
         ),
     ] = None,
 ) -> None:
-    schema = logic.load_schema(json_schema)
+    try:
+        schema = logic.load_schema(json_schema)
+    except (OSError, TypeError, ValueError) as exc:
+        raise typer.BadParameter(str(exc), param_hint="--json-schema") from exc
+
     if input_file is not None:
-        user_prompt += "\n\n" + logic.read_input_file(input_file, "--input-file")
+        user_prompt += "\n\n" + read_input_file(input_file, "--input-file")
 
     try:
         result = logic.call_openai(
