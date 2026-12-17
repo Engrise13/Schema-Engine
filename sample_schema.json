@@ -1,7 +1,25 @@
 {
   "type": "object",
   "properties": {
-    "summary": { "type": "string" }
+    "readings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string",
+            "description": "time of the reading in 24-hour HH:MM format"
+          },
+          "temperature": {
+            "type": "number",
+            "description": "room temperature in degrees celsius"
+          }
+        },
+        "required": ["time", "temperature"],
+        "additionalProperties": false
+      }
+    }
   },
-  "required": ["summary"]
+  "required": ["readings"],
+  "additionalProperties": false
 }

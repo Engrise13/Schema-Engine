@@ -23,12 +23,12 @@ use python 3.11+ and a model that supports JSON mode and `temperature=0.2`. set 
 python -m pip install -r requirements.txt
 ```
 
-the example summarizes the document in [`sample_data.md`](sample_data.md). [`sample_schema.json`](sample_schema.json) asks the model for a JSON object with one required field, `summary`.
+the example extracts room temperature readings from the mixed notes in [`sample_data.md`](sample_data.md). [`sample_schema.json`](sample_schema.json) describes a list of readings with `time` in 24-hour format and `temperature` in degrees celsius.
 
 ```bash
 python src/engine.py --provider-url https://api.openai.com/v1 \
     --api-key "$OPENAI_API_KEY" --model-name "$OPENAI_MODEL" \
-    --user-prompt "summarize the attached text in one sentence" \
+    --user-prompt "extract confirmed room temperature readings, convert them to degrees celsius, remove duplicates, and sort by time" \
     --input-file sample_data.md \
     --json-schema sample_schema.json
 ```
@@ -37,7 +37,18 @@ an example response looks like this.
 
 ```json
 {
-  "summary": "recursion solves a problem by applying the same rule to smaller cases until it reaches a base case."
+  "readings": [
+    { "time": "08:05", "temperature": 19.6 },
+    { "time": "08:40", "temperature": 20.1 },
+    { "time": "09:15", "temperature": 20.5 },
+    { "time": "10:30", "temperature": 21.4 },
+    { "time": "11:55", "temperature": 22.0 },
+    { "time": "13:20", "temperature": 23.0 },
+    { "time": "14:45", "temperature": 24.0 },
+    { "time": "16:10", "temperature": 23.6 },
+    { "time": "17:35", "temperature": 22.8 },
+    { "time": "19:00", "temperature": 21.9 }
+  ]
 }
 ```
 
@@ -53,12 +64,12 @@ an example response looks like this.
 | `--system-prompt` / `-s` | no | extra system instructions as text or `@path` |
 | `--input-file` / `-i` | no | path to a document |
 
-to summarize a document, put the instructions in `instructions.md` and pass the document separately.
+to add system instructions, save them in `instructions.md` and pass the document separately.
 
 ```bash
 python src/engine.py -u https://api.openai.com/v1 -k "$OPENAI_API_KEY" -m "$OPENAI_MODEL" \
-    -s @instructions.md -p "summarize the attached document" \
-    -i notes.pdf -j sample_schema.json
+    -s @instructions.md -p "extract confirmed room temperature readings in degrees celsius" \
+    -i sample_data.md -j sample_schema.json
 ```
 
 ## behavior
@@ -77,14 +88,16 @@ from `src`, pass the schema to `call_openai` and get the original JSON response 
 from os import environ
 from pathlib import Path
 
-from logic import call_openai, load_schema
+from logic import call_openai, extract_text, load_schema
+
+notes = extract_text("../sample_data.md")
 
 result = call_openai(
     provider_url="https://api.openai.com/v1",
     api_key=environ["OPENAI_API_KEY"],
     model_name=environ["OPENAI_MODEL"],
     system_prompt=None,
-    user_prompt="the meeting ended and the team agreed to send notes",
+    user_prompt=f"extract confirmed room temperature readings in degrees celsius\n\n{notes}",
     temperature=0.2,
     json_schema=load_schema(Path("../sample_schema.json")),
 )
