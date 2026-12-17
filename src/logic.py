@@ -66,7 +66,7 @@ def read_prompt(value: str | None) -> str | None:
 
 def generate(json_schema: dict[str, object]) -> type[BaseModel]:
     if not isinstance(json_schema, dict):
-        raise TypeError("JSON Schema must be a dictionary")
+        raise TypeError("JSON schema must be a dictionary")
 
     config = GenerateConfig(
         input_file_type=InputFileType.JsonSchema,
@@ -77,7 +77,7 @@ def generate(json_schema: dict[str, object]) -> type[BaseModel]:
     )
     model = generate_dynamic_module(json_schema, config=config).root_class
     if model is None or not issubclass(model, BaseModel):
-        raise ValueError("JSON Schema did not produce a root Pydantic model")
+        raise ValueError("JSON schema did not produce a root pydantic model")
 
     return model
 
@@ -93,9 +93,9 @@ def load_schema_and_model(path: Path) -> tuple[dict[str, object], type[BaseModel
 def build_system_prompt(json_schema: dict[str, object], system_prompt: str | None) -> str:
     schema_text = json.dumps(json_schema, ensure_ascii=False)
     format_instruction = (
-        "Return only a JSON object that conforms to the following JSON Schema. "
-        "Do not include Markdown fences or text outside the JSON object.\n\n"
-        f"JSON Schema:\n{schema_text}"
+        "return only a JSON object that conforms to the following JSON schema. "
+        "do not include markdown fences or text outside the JSON object.\n\n"
+        f"JSON schema:\n{schema_text}"
     )
     if system_prompt and system_prompt.strip():
         return f"{system_prompt}\n\n{format_instruction}"

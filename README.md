@@ -1,30 +1,30 @@
-# Schema Engine
+# schema engine
 
 <p align="left">
-  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white" alt="Python 3.11+" />
-  <img src="https://img.shields.io/badge/OpenAI_API-Compatible-412991?style=flat-square&amp;logo=openai&amp;logoColor=white" alt="OpenAI-compatible API" />
-  <img src="https://img.shields.io/badge/Pydantic-v2-E92063?style=flat-square&amp;logo=pydantic&amp;logoColor=white" alt="Pydantic v2" />
-  <img src="https://img.shields.io/badge/Typer-CLI-009485?style=flat-square" alt="Typer CLI" />
-  <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT license" />
+  <img src="https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white" alt="python 3.11+" />
+  <img src="https://img.shields.io/badge/openai_API-compatible-412991?style=flat-square&amp;logo=openai&amp;logoColor=white" alt="openai-compatible API" />
+  <img src="https://img.shields.io/badge/pydantic-v2-E92063?style=flat-square&amp;logo=pydantic&amp;logoColor=white" alt="pydantic v2" />
+  <img src="https://img.shields.io/badge/typer-CLI-009485?style=flat-square" alt="typer CLI" />
+  <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT license" />
 </p>
 
-a Python CLI that sends prompts and optional documents to an OpenAI-compatible API, validates responses against a JSON Schema and prints JSON.
+a python CLI that sends prompts and optional documents to an openai-compatible API, validates responses against a JSON schema and prints JSON.
 
 ## motivation
 
 many AI applications and analyzers follow the same pattern. they send a request to a model and validate its response before using the result.
 
-Schema Engine aims to make this request and validation layer reusable. applications define their own prompts and JSON schemas, then reuse the same engine as they add more workflows. a change to the shared validation logic can serve every application that uses it.
+schema engine aims to make this request and validation layer reusable. applications define their own prompts and JSON schemas, then reuse the same engine as they add more workflows. a change to the shared validation logic can serve every application that uses it.
 
 ## quick start
 
-use Python 3.11+ and a model that supports JSON mode and `temperature=0.2`. set `OPENAI_API_KEY` and `OPENAI_MODEL` in your shell. from the project root, install the dependencies.
+use python 3.11+ and a model that supports JSON mode and `temperature=0.2`. set `OPENAI_API_KEY` and `OPENAI_MODEL` in your shell. from the project root, install the dependencies.
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-save this JSON Schema as `schema.json`.
+save this JSON schema as `schema.json`.
 
 ```json
 {
@@ -57,7 +57,7 @@ an example response looks like this.
 | `--api-key` / `-k` | yes | provider API key |
 | `--model-name` / `-m` | yes | model name |
 | `--user-prompt` / `-p` | yes | text or `@path` |
-| `--json-schema` / `-j` | yes | path to a JSON Schema |
+| `--json-schema` / `-j` | yes | path to a JSON schema |
 | `--system-prompt` / `-s` | no | extra system instructions as text or `@path` |
 | `--input-file` / `-i` | no | path to a document |
 
@@ -77,7 +77,7 @@ python src/engine.py -u https://api.openai.com/v1 -k "$OPENAI_API_KEY" -m "$OPEN
 - the schema file must contain a JSON object. references must resolve within that document.
 - requests have a 300-second timeout and no automatic retries. the CLI writes errors to stderr.
 
-## Python usage
+## python usage
 
 from `src`, read the schema and validate a response locally.
 
@@ -115,6 +115,6 @@ print(result.model_dump_json(by_alias=True))
 ## structure
 
 - [`engine.py`](src/engine.py) starts the CLI.
-- [`logic.py`](src/logic.py) reads files, builds Pydantic models and validates Chat Completions responses.
+- [`logic.py`](src/logic.py) reads files, builds pydantic models and validates chat completions responses.
 
 [MIT license](LICENSE)

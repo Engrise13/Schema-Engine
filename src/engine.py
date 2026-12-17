@@ -41,7 +41,7 @@ def main(
             exists=True,
             dir_okay=False,
             readable=True,
-            help="path to JSON Schema",
+            help="path to JSON schema",
         ),
     ],
     system_prompt: Annotated[
